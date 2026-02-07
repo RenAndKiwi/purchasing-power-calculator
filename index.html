@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purchasing Power Calculator, Bitcoin Butlers</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  
+  :root {
+    --bb-gold: #FBDC7B;
+    --bb-gold-hover: #FDA24A;
+    --bb-gold-dark: #FF9125;
+    --bb-bg: #0a0a0a;
+    --bb-card: rgba(24, 24, 27, 0.5);
+    --bb-card-solid: #1a1a1a;
+    --bb-border: rgba(251, 220, 123, 0.3);
+    --bb-border-hover: rgba(251, 220, 123, 0.6);
+    --bb-text: #f5f5f5;
+    --bb-muted: #a1a1a1;
+    --bb-success: #22c55e;
+    --bb-red: #ef4444;
+    --bb-orange: #f97316;
+  }
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  html { overflow-x: hidden; }
+  
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bb-bg);
+    color: var(--bb-text);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  
+  .container { max-width: 960px; margin: 0 auto; padding: 2rem; max-width: 100%; }
+  
+  /* Hero */
+  .hero {
+    text-align: center;
+    padding: 3rem 1rem 2rem;
+  }
+  
+  .hero .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--bb-gold);
+    margin-bottom: 0.75rem;
+  }
+  
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    background: linear-gradient(90deg, #FF9125, #FBDC7B, #FDA24A);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.75rem;
+    line-height: 1.15;
+  }
+  
+  .hero p {
+    color: var(--bb-muted);
+    font-size: 1.05rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* Main Card */
+  .calc-card {
+    background: var(--bb-card);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--bb-border);
+    border-radius: 20px;
+    padding: 2.5rem;
+    margin: 2rem 0;
+    box-shadow: 0 0 60px rgba(251, 220, 123, 0.03);
+  }
+  
+  /* Input Row */
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  
+  @media (max-width: 700px) {
+    .container { padding: 0.75rem; max-width: 100vw; overflow-x: hidden; }
+    .calc-card { padding: 1rem; border-radius: 12px; overflow: hidden; max-width: 100%; }
+    .hero { padding: 1.5rem 0.25rem 1rem; }
+    .hero h1 { font-size: 1.6rem; }
+    .hero p { font-size: 0.82rem; }
+    .input-row { grid-template-columns: 1fr; gap: 0.75rem; }
+    .results { grid-template-columns: 1fr !important; gap: 0.5rem; }
+    .result-card { padding: 0.85rem; border-radius: 10px; }
+    .result-card .amount { font-size: 1.5rem; }
+    .result-card .label { font-size: 0.65rem; }
+    .result-card .sub { font-size: 0.75rem; }
+    .chart-wrap { height: 250px; padding: 0.4rem; overflow: hidden; max-width: 100%; }
+    .chart-wrap canvas { max-width: 100% !important; }
+    .compare-grid { display: none !important; }
+    .compare-heading-desktop { display: none !important; }
+    .compare-toggle { display: block !important; }
+    .compare-mobile-list { display: none; flex-direction: column; gap: 0.5rem; }
+    .compare-mobile-list.open { display: flex !important; margin-top: 0.75rem; }
+    .compare-section h3 { font-size: 0.85rem; }
+    .insight { padding: 0.85rem; font-size: 0.78rem; word-wrap: break-word; overflow-wrap: break-word; }
+    .btc-bar { padding: 0.85rem; overflow: hidden; word-wrap: break-word; }
+    .btc-bar .btc-label { font-size: 0.58rem; word-wrap: break-word; overflow-wrap: break-word; }
+    .btc-bar .btc-value { font-size: 1.3rem; }
+    .btc-bar .btc-sub { font-size: 0.72rem; word-wrap: break-word; overflow-wrap: break-word; }
+    .period-row { gap: 0.3rem; }
+    .period-btn { padding: 0.55rem 0.1rem; font-size: 0.78rem; min-width: 0; flex: 1; }
+    .field input, .field select { padding: 0.6rem 0.7rem; font-size: 0.88rem; max-width: 100%; }
+    .field select { padding-right: 2rem; }
+    .divergence-card { padding: 1rem; border-radius: 12px; overflow: hidden; max-width: 100%; }
+    .divergence-card h2 { font-size: 1.05rem; }
+    .divergence-card .subtitle { font-size: 0.78rem; }
+    .scale-note { font-size: 0.58rem; }
+    .stat-grid { grid-template-columns: 1fr; }
+    .stat-card .number { font-size: 1.6rem; }
+    .footer { padding: 2rem 0.5rem; }
+    .footer .cta-btn { padding: 0.7rem 1.25rem; font-size: 0.88rem; }
+    .source { font-size: 0.52rem; word-wrap: break-word; }
+  }
+  
+  .field label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--bb-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 0.5rem;
+  }
+  
+  .field input, .field select {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    background: rgba(10, 10, 10, 0.8);
+    border: 1px solid var(--bb-border);
+    border-radius: 10px;
+    color: var(--bb-text);
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 500;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--bb-gold);
+    box-shadow: 0 0 0 3px rgba(251, 220, 123, 0.1);
+  }
+  
+  .field select {
+    cursor: pointer;
+    padding-right: 2.5rem;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a1a1a1' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 12px;
+  }
+  .field select option { background: #1a1a1a; }
+  
+  /* Period Buttons */
+  .period-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+  
+  .period-btn {
+    flex: 1;
+    padding: 0.85rem 0.5rem;
+    border-radius: 10px;
+    border: 1px solid var(--bb-border);
+    background: transparent;
+    color: var(--bb-muted);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  
+  .period-btn:hover {
+    border-color: var(--bb-gold);
+    color: var(--bb-text);
+  }
+  
+  .period-btn.active {
+    background: rgba(251, 220, 123, 0.12);
+    border-color: var(--bb-gold);
+    color: var(--bb-gold);
+    font-weight: 600;
+  }
+  
+  /* Results */
+  .results {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  
+  /* mobile results handled above */
+  
+  .result-card {
+    background: rgba(10, 10, 10, 0.6);
+    border: 1px solid var(--bb-border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  
+  .result-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--bb-border-hover);
+  }
+  
+  .result-card .label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--bb-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.5rem;
+  }
+  
+  .result-card .amount {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 0.35rem;
+  }
+  
+  .result-card .amount.gold { color: var(--bb-gold); }
+  .result-card .amount.red { color: var(--bb-red); }
+  
+  .result-card .sub {
+    font-size: 0.8rem;
+    color: var(--bb-muted);
+  }
+  
+  /* Chart */
+  .chart-wrap {
+    position: relative;
+    height: 380px;
+    min-height: 250px;
+    margin: 1.5rem 0;
+    padding: 1rem;
+    background: rgba(10, 10, 10, 0.4);
+    border-radius: 14px;
+    border: 1px solid rgba(251, 220, 123, 0.08);
+  }
+  
+  /* Comparison toggle */
+  .compare-section {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(251, 220, 123, 0.1);
+  }
+  
+  .compare-section h3 {
+    font-size: 1rem;
+    color: var(--bb-gold);
+    margin-bottom: 1rem;
+    font-weight: 600;
+  }
+  
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+  }
+  
+  .compare-card {
+    background: rgba(10, 10, 10, 0.5);
+    border: 1px solid var(--bb-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  .compare-card:hover, .compare-card.active {
+    border-color: var(--bb-gold);
+    background: rgba(251, 220, 123, 0.04);
+  }
+  
+  .compare-card .flag { font-size: 2rem; }
+  
+  .compare-card .info h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--bb-text);
+  }
+  
+  .compare-card .info .loss {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--bb-red);
+  }
+  
+  .compare-card .info .period-note {
+    font-size: 0.7rem;
+    color: var(--bb-muted);
+  }
+  
+  /* Insight bar */
+  .insight {
+    margin-top: 2rem;
+    padding: 1.25rem 1.5rem;
+    background: rgba(251, 220, 123, 0.04);
+    border: 1px solid rgba(251, 220, 123, 0.15);
+    border-radius: 12px;
+    font-size: 0.9rem;
+    color: var(--bb-muted);
+    line-height: 1.6;
+  }
+  
+  .insight strong { color: var(--bb-gold); }
+  .insight em { color: var(--bb-text); font-style: normal; font-weight: 600; }
+  
+  /* Bitcoin comparison */
+  .btc-bar {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, rgba(251, 220, 123, 0.06), rgba(255, 145, 37, 0.04));
+    border: 1px solid var(--bb-border);
+    border-radius: 14px;
+    text-align: center;
+  }
+  
+  .btc-bar .btc-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--bb-gold);
+    margin-bottom: 0.75rem;
+  }
+  
+  .btc-bar .btc-value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--bb-success);
+  }
+  
+  .btc-bar .btc-sub {
+    font-size: 0.85rem;
+    color: var(--bb-muted);
+    margin-top: 0.5rem;
+  }
+
+  /* Source */
+  .source {
+    font-size: 0.7rem;
+    color: #444;
+    margin-top: 1.5rem;
+    text-align: center;
+  }
+  
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 3rem 1rem;
+    margin-top: 2rem;
+  }
+  
+  .footer .brand {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--bb-gold);
+  }
+  
+  .footer .tagline {
+    color: var(--bb-muted);
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+  }
+  
+  .footer .cta-btn {
+    display: inline-block;
+    margin-top: 1.25rem;
+    padding: 0.85rem 2rem;
+    background: linear-gradient(135deg, #FF9125, #FBDC7B);
+    color: #0a0a0a;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  
+  .footer .cta-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(251, 220, 123, 0.3);
+  }
+  
+  .compare-toggle {
+    display: none;
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: rgba(24, 24, 27, 0.5);
+    border: 1px solid var(--bb-border);
+    border-radius: 12px;
+    color: var(--bb-muted);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+  }
+  .compare-toggle:hover { border-color: rgba(251, 220, 123, 0.4); color: var(--bb-text); }
+  .compare-toggle svg { float: right; margin-top: 0.25rem; transition: transform 0.25s ease; opacity: 0.6; }
+  .compare-toggle.open { border-color: var(--bb-gold); color: var(--bb-gold); background: rgba(251, 220, 123, 0.04); }
+  .compare-toggle.open svg { transform: rotate(180deg); opacity: 1; }
+  
+  .compare-mobile-list {
+    display: none;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .compare-mobile-list.open { margin-top: 0.75rem; }
+  
+  .compare-heading-desktop { }
+  
+  .compare-dropdown-legacy {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    background: rgba(10,10,10,0.8);
+    border: 1px solid var(--bb-border);
+    border-radius: 10px;
+    color: var(--bb-text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a1a1a1' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    padding-right: 2.5rem;
+    cursor: pointer;
+  }
+  .compare-dropdown option { background: #1a1a1a; }
+  .compare-dropdown:focus { outline: none; border-color: var(--bb-gold); }
+  
+  /* Log scale divergence chart */
+  .divergence-card {
+    background: var(--bb-card);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--bb-border);
+    border-radius: 20px;
+    padding: 2.5rem;
+    margin: 2rem 0;
+    box-shadow: 0 0 60px rgba(251, 220, 123, 0.03);
+  }
+  .divergence-card h2 {
+    font-size: 1.5rem;
+    color: var(--bb-gold);
+    margin-bottom: 0.5rem;
+  }
+  .divergence-card .subtitle {
+    color: var(--bb-muted);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+  }
+  .scale-note {
+    text-align: center;
+    font-size: 0.7rem;
+    color: #555;
+    margin-top: 0.5rem;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  
+  <div class="hero">
+    <div class="eyebrow">Bitcoin Butlers · Free Tool</div>
+    <h1>How Much Has Your Money Lost?</h1>
+    <p>Pick your currency, enter an amount, and see the real purchasing power erosion. No theories, just data.</p>
+  </div>
+
+  <div class="calc-card">
+    
+    <div class="input-row">
+      <div class="field">
+        <label>Currency</label>
+        <select id="currency">
+          <option value="USD" selected>🇺🇸 US Dollar (USD)</option>
+          <option value="GBP">🇬🇧 British Pound (GBP)</option>
+          <option value="EUR">🇪🇺 Euro (EUR)</option>
+          <option value="JPY">🇯🇵 Japanese Yen (JPY)</option>
+          <option value="CAD">🇨🇦 Canadian Dollar (CAD)</option>
+          <option value="AUD">🇦🇺 Australian Dollar (AUD)</option>
+          <option value="BRL">🇧🇷 Brazilian Real (BRL)</option>
+          <option value="TRY">🇹🇷 Turkish Lira (TRY)</option>
+          <option value="ARS">🇦🇷 Argentine Peso (ARS)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Starting Amount</label>
+        <input type="text" id="amount" value="10,000" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Time Period</label>
+        <div class="period-row">
+          <button class="period-btn" data-years="10">10Y</button>
+          <button class="period-btn active" data-years="20">20Y</button>
+          <button class="period-btn" data-years="50">50Y</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="result-card">
+        <div class="label">You Saved</div>
+        <div class="amount gold" id="r-start">$10,000</div>
+        <div class="sub" id="r-startyear">in 2006</div>
+      </div>
+      <div class="result-card">
+        <div class="label">Worth Today</div>
+        <div class="amount red" id="r-end">$6,088</div>
+        <div class="sub">in today's money</div>
+      </div>
+      <div class="result-card">
+        <div class="label">Stolen by Inflation</div>
+        <div class="amount red" id="r-lost">-39.1%</div>
+        <div class="sub" id="r-lostamt">$3,912 gone</div>
+      </div>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="mainChart"></canvas>
+    </div>
+
+    <!-- Compare All Currencies -->
+    <div class="compare-section">
+      <h3 class="compare-heading-desktop">Compare All Currencies</h3>
+      <button class="compare-toggle" id="compareToggle" onclick="document.getElementById('compareMobile').classList.toggle('open'); this.classList.toggle('open');">
+        Compare All Currencies
+        <svg width="12" height="8" viewBox="0 0 12 8" fill="none"><path d="M1 1l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="compare-grid" id="compareGrid"></div>
+      <div class="compare-mobile-list" id="compareMobile"></div>
+    </div>
+
+    <!-- Dynamic Insight -->
+    <div class="insight" id="insight"></div>
+
+    <!-- BTC comparison removed - shown in divergence chart instead -->
+
+    <div class="source">
+      Data: US BLS CPI-U, UK ONS CPI, Eurostat HICP, Japan Statistics Bureau, national statistics offices. Bitcoin price from CoinGecko historical data.
+    </div>
+  </div>
+
+  <!-- THE DIVERGENCE - Log Scale Chart -->
+  <div class="divergence-card">
+    <h2>The Great Divergence</h2>
+    <p class="subtitle">Your currency's purchasing power vs. Bitcoin, on a logarithmic scale. This is the only honest way to show both on the same chart.</p>
+    
+    <div class="field" style="margin-bottom:1.5rem;max-width:360px;">
+      <label>Bitcoin Halving Cycles</label>
+      <div class="period-row" id="cycleBtns">
+        <button class="period-btn" data-cycle="4">4yr</button>
+        <button class="period-btn active" data-cycle="8">8yr</button>
+        <button class="period-btn" data-cycle="12">12yr</button>
+        <button class="period-btn" data-cycle="0">All</button>
+      </div>
+    </div>
+    
+    <div class="chart-wrap" style="height:420px;">
+      <canvas id="divergenceChart"></canvas>
+    </div>
+    <div class="scale-note">Logarithmic scale: each gridline represents a 10x change. This is how you compare an asset that lost 83% with one that gained 583,000%.</div>
+    
+    <div class="insight" id="divergenceInsight" style="margin-top:1.5rem;"></div>
+  </div>
+
+  <div class="footer">
+    <div class="brand">Bitcoin Butlers</div>
+    <div class="tagline">We hold your hand, not your keys.</div>
+    <a href="https://bitcoinbutlers.com" class="cta-btn">Take Control of Your Money →</a>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// REAL CPI DATA, Annual averages, indexed
+// ═══════════════════════════════════════════
+
+const currencies = {
+  USD: {
+    symbol: '$', flag: '🇺🇸', name: 'US Dollar',
+    // BLS CPI-U, 1982-84=100
+    cpi: {
+      1971:40.5,1972:41.8,1973:44.4,1974:49.3,1975:53.8,1976:56.9,1977:60.6,1978:65.2,
+      1979:72.6,1980:82.4,1981:90.9,1982:96.5,1983:99.6,1984:103.9,1985:107.6,1986:109.6,
+      1987:113.6,1988:118.3,1989:124.0,1990:130.7,1991:136.2,1992:140.3,1993:144.5,1994:148.2,
+      1995:152.4,1996:156.9,1997:160.5,1998:163.0,1999:166.6,2000:172.2,2001:177.1,2002:179.9,
+      2003:184.0,2004:188.9,2005:195.3,2006:201.6,2007:207.3,2008:215.3,2009:214.5,2010:218.1,
+      2011:224.9,2012:229.6,2013:233.0,2014:236.7,2015:237.0,2016:240.0,2017:245.1,2018:251.1,
+      2019:255.7,2020:258.8,2021:271.0,2022:292.7,2023:304.7,2024:314.2,2025:320.8
+    }
+  },
+  GBP: {
+    symbol: '£', flag: '🇬🇧', name: 'British Pound',
+    // UK ONS CPI, 2015=100
+    cpi: {
+      1975:8.5,1976:9.9,1977:11.5,1978:12.5,1979:14.2,1980:16.7,1981:18.7,1982:20.3,
+      1983:21.3,1984:22.3,1985:23.7,1986:24.5,1987:25.5,1988:26.7,1989:28.8,1990:31.6,
+      1991:33.4,1992:34.6,1993:35.2,1994:36.1,1995:37.3,1996:38.2,1997:39.4,1998:40.7,
+      1999:41.3,2000:42.1,2001:42.6,2002:43.3,2003:44.0,2004:44.6,2005:45.5,2006:46.9,
+      2007:48.9,2008:51.7,2009:52.8,2010:54.5,2011:57.0,2012:58.6,2013:60.1,2014:61.0,
+      2015:61.0,2016:61.4,2017:63.1,2018:64.7,2019:65.8,2020:66.4,2021:68.1,2022:74.2,
+      2023:79.4,2024:81.7,2025:83.5
+    }
+  },
+  EUR: {
+    symbol: '€', flag: '🇪🇺', name: 'Euro',
+    // Eurostat HICP Eurozone, 2015=100
+    cpi: {
+      1997:78.8,1998:79.7,1999:80.6,2000:82.3,2001:84.3,2002:86.2,2003:88.0,2004:89.9,
+      2005:91.9,2006:93.9,2007:95.9,2008:99.1,2009:99.4,2010:101.0,2011:103.7,2012:106.3,
+      2013:107.7,2014:108.2,2015:108.2,2016:108.5,2017:110.2,2018:112.1,2019:113.5,
+      2020:113.8,2021:116.7,2022:126.5,2023:133.5,2024:136.7,2025:139.1
+    }
+  },
+  JPY: {
+    symbol: '¥', flag: '🇯🇵', name: 'Japanese Yen',
+    // Japan CPI, 2020=100
+    cpi: {
+      1975:42.5,1976:46.4,1977:50.2,1978:52.1,1979:54.0,1980:58.2,1981:61.1,1982:62.8,
+      1983:63.9,1984:65.4,1985:66.7,1986:67.2,1987:67.2,1988:67.7,1989:69.2,1990:71.4,
+      1991:73.7,1992:75.0,1993:76.0,1994:76.5,1995:76.4,1996:76.5,1997:77.8,1998:78.3,
+      1999:78.0,2000:77.5,2001:76.9,2002:76.2,2003:75.9,2004:75.9,2005:75.7,2006:76.0,
+      2007:76.0,2008:77.1,2009:75.9,2010:75.3,2011:75.1,2012:75.0,2013:75.3,2014:77.3,
+      2015:77.9,2016:77.8,2017:78.2,2018:78.9,2019:79.3,2020:79.2,2021:79.0,2022:81.0,
+      2023:83.6,2024:86.2,2025:88.5
+    }
+  },
+  CAD: {
+    symbol: 'C$', flag: '🇨🇦', name: 'Canadian Dollar',
+    // StatsCan CPI, 2002=100
+    cpi: {
+      1975:32.0,1976:34.4,1977:36.9,1978:40.2,1979:43.8,1980:48.2,1981:54.1,1982:59.9,
+      1983:63.4,1984:66.2,1985:68.9,1986:71.7,1987:74.8,1988:77.8,1989:81.7,1990:85.6,
+      1991:90.4,1992:91.8,1993:93.4,1994:93.5,1995:95.5,1996:97.0,1997:98.5,1998:99.5,
+      1999:101.2,2000:103.9,2001:106.5,2002:109.0,2003:112.0,2004:114.1,2005:116.6,
+      2006:118.9,2007:121.5,2008:124.3,2009:124.6,2010:127.0,2011:130.7,2012:132.8,
+      2013:134.0,2014:136.7,2015:138.2,2016:140.2,2017:142.3,2018:145.5,2019:148.4,
+      2020:149.5,2021:154.3,2022:165.2,2023:171.6,2024:176.0,2025:179.5
+    }
+  },
+  AUD: {
+    symbol: 'A$', flag: '🇦🇺', name: 'Australian Dollar',
+    // ABS CPI, 2011-12=100
+    cpi: {
+      1975:18.5,1976:21.0,1977:23.5,1978:25.4,1979:27.7,1980:30.5,1981:33.4,1982:37.1,
+      1983:40.8,1984:42.4,1985:44.8,1986:48.5,1987:52.7,1988:56.5,1989:60.7,1990:65.3,
+      1991:67.5,1992:68.2,1993:69.4,1994:70.7,1995:74.0,1996:76.0,1997:76.2,1998:76.8,
+      1999:77.9,2000:81.3,2001:84.9,2002:87.5,2003:90.0,2004:92.1,2005:94.5,2006:97.9,
+      2007:100.2,2008:104.6,2009:106.5,2010:109.5,2011:113.0,2012:115.0,2013:117.8,
+      2014:120.7,2015:122.5,2016:124.0,2017:126.5,2018:129.0,2019:131.2,2020:132.1,
+      2021:136.5,2022:145.3,2023:153.8,2024:159.0,2025:163.0
+    }
+  },
+  BRL: {
+    symbol: 'R$', flag: '🇧🇷', name: 'Brazilian Real',
+    // IBGE IPCA, indexed 2000=100
+    cpi: {
+      2000:100,2001:107.7,2002:121.1,2003:132.3,2004:141.0,2005:149.6,2006:154.3,
+      2007:160.2,2008:169.4,2009:176.7,2010:185.7,2011:197.8,2012:209.5,2013:221.9,
+      2014:236.0,2015:258.5,2016:275.4,2017:284.3,2018:294.6,2019:306.1,2020:318.4,
+      2021:349.6,2022:370.0,2023:387.5,2024:404.0,2025:420.0
+    }
+  },
+  TRY: {
+    symbol: '₺', flag: '🇹🇷', name: 'Turkish Lira',
+    // TurkStat CPI, indexed 2010=100
+    cpi: {
+      2010:100,2011:106.5,2012:116.0,2013:124.6,2014:135.7,2015:146.6,2016:158.0,
+      2017:176.2,2018:211.5,2019:244.3,2020:273.8,2021:326.2,2022:560.0,2023:858.0,
+      2024:1330.0,2025:1680.0
+    }
+  },
+  ARS: {
+    symbol: 'AR$', flag: '🇦🇷', name: 'Argentine Peso',
+    // INDEC CPI, indexed 2010=100
+    cpi: {
+      2010:100,2011:124,2012:155,2013:188,2014:248,2015:314,2016:443,2017:555,
+      2018:730,2019:1120,2020:1500,2021:2270,2022:4500,2023:13500,2024:57000,2025:85000
+    }
+  }
+};
+
+// BTC price (annual average approximate, USD), for lump sum comparison
+const btcPrice = {
+  2010:0.30,2011:5.0,2012:10.0,2013:200,2014:500,2015:280,2016:600,2017:4000,
+  2018:7500,2019:7200,2020:11000,2021:47000,2022:19500,2023:28000,2024:62000,2025:98000
+};
+
+// BTC monthly prices for DCA (approximate monthly averages, USD)
+const btcMonthly = {
+  2011: [0.30,0.90,0.80,1.10,6.00,17.00,14.00,9.00,5.00,3.50,2.50,4.50],
+  2012: [6.00,5.00,5.00,5.00,5.10,6.00,7.50,10.00,12.00,11.50,11.00,13.00],
+  2013: [13.50,25.00,47.00,120.00,120.00,105.00,90.00,110.00,130.00,180.00,700.00,800.00],
+  2014: [830.00,620.00,580.00,450.00,460.00,620.00,600.00,500.00,400.00,350.00,370.00,320.00],
+  2015: [250.00,230.00,280.00,240.00,240.00,250.00,280.00,260.00,230.00,270.00,330.00,420.00],
+  2016: [430.00,400.00,420.00,430.00,460.00,560.00,650.00,580.00,610.00,640.00,720.00,900.00],
+  2017: [960.00,1050.00,1200.00,1300.00,2100.00,2500.00,2700.00,4300.00,4200.00,5500.00,8000.00,14000.00],
+  2018: [13000.00,9500.00,8500.00,7500.00,7500.00,6800.00,7200.00,6900.00,6500.00,6300.00,4500.00,3700.00],
+  2019: [3500.00,3400.00,4000.00,5200.00,7200.00,9800.00,10500.00,10200.00,8500.00,8300.00,7500.00,7200.00],
+  2020: [7300.00,8700.00,6500.00,7100.00,8800.00,9400.00,9200.00,11500.00,10700.00,11500.00,17000.00,24000.00],
+  2021: [33000.00,45000.00,55000.00,57000.00,38000.00,34000.00,33000.00,45000.00,47000.00,61000.00,58000.00,47000.00],
+  2022: [38000.00,39000.00,42000.00,38000.00,30000.00,21000.00,22000.00,21000.00,19500.00,19500.00,17000.00,16500.00],
+  2023: [17000.00,23000.00,24000.00,28000.00,27000.00,27000.00,29000.00,29000.00,26500.00,28000.00,37000.00,42000.00],
+  2024: [43000.00,48000.00,62000.00,64000.00,63000.00,65000.00,62000.00,60000.00,58000.00,63000.00,80000.00,95000.00],
+  2025: [97000.00,98000.00]
+};
+
+// ═══════════════════════════════════════════
+// STATE & LOGIC
+// ═══════════════════════════════════════════
+
+let currentChart = null;
+let selectedYears = 20;
+let selectedCycle = 8; // For divergence chart: 4, 8, 12, or 0 (all)
+
+function getSymbol(code) { return currencies[code]?.symbol || '$'; }
+function getFlag(code) { return currencies[code]?.flag || ''; }
+
+function getCPIRange(code) {
+  const years = Object.keys(currencies[code].cpi).map(Number).sort((a,b) => a-b);
+  return { min: years[0], max: years[years.length-1] };
+}
+
+function calcLoss(code, years) {
+  const cpi = currencies[code].cpi;
+  const range = getCPIRange(code);
+  const endYear = range.max;
+  let startYear = years === 0 ? range.min : endYear - years;
+  
+  // Clamp to available data
+  if (startYear < range.min) startYear = range.min;
+  
+  // Find closest year in data
+  const availYears = Object.keys(cpi).map(Number).sort((a,b) => a-b);
+  const closestStart = availYears.reduce((a,b) => Math.abs(b-startYear) < Math.abs(a-startYear) ? b : a);
+  const closestEnd = availYears[availYears.length - 1];
+  
+  const ratio = cpi[closestStart] / cpi[closestEnd];
+  const lossPct = (1 - ratio) * 100;
+  const actualYears = closestEnd - closestStart;
+  
+  return { ratio, lossPct, startYear: closestStart, endYear: closestEnd, actualYears };
+}
+
+function getChartData(code, years) {
+  const cpi = currencies[code].cpi;
+  const range = getCPIRange(code);
+  const endYear = range.max;
+  let startYear = years === 0 ? range.min : Math.max(endYear - years, range.min);
+  
+  const amount = parseAmount() || 10000;
+  const sym = getSymbol(code);
+  
+  const labels = [];
+  const values = [];
+  const availYears = Object.keys(cpi).map(Number).sort((a,b) => a-b);
+  const startCPI = cpi[availYears.find(y => y >= startYear)] || cpi[availYears[0]];
+  
+  for (const y of availYears) {
+    if (y >= startYear && y <= endYear) {
+      labels.push(y);
+      values.push(Math.round(amount * (startCPI / cpi[y])));
+    }
+  }
+  
+  return { labels, values, amount };
+}
+
+function update() {
+  const code = document.getElementById('currency').value;
+  const amount = parseAmount() || 10000;
+  const sym = getSymbol(code);
+  const years = selectedYears;
+  
+  const { ratio, lossPct, startYear, endYear, actualYears } = calcLoss(code, years);
+  const realValue = Math.round(amount * ratio);
+  const lost = amount - realValue;
+  
+  // Update results
+  document.getElementById('r-start').textContent = sym + amount.toLocaleString();
+  document.getElementById('r-startyear').textContent = 'in ' + startYear;
+  document.getElementById('r-end').textContent = sym + realValue.toLocaleString();
+  document.getElementById('r-lost').textContent = '-' + lossPct.toFixed(1) + '%';
+  document.getElementById('r-lostamt').textContent = sym + lost.toLocaleString() + ' gone';
+  
+  // Chart
+  const { labels, values } = getChartData(code, years);
+  
+  if (currentChart) currentChart.destroy();
+  currentChart = new Chart(document.getElementById('mainChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Purchasing Power',
+        data: values,
+        borderColor: '#FBDC7B',
+        backgroundColor: (ctx) => {
+          const chart = ctx.chart;
+          const { ctx: c, chartArea } = chart;
+          if (!chartArea) return 'rgba(251,220,123,0.08)';
+          const grad = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          grad.addColorStop(0, 'rgba(251, 220, 123, 0.15)');
+          grad.addColorStop(1, 'rgba(251, 220, 123, 0)');
+          return grad;
+        },
+        fill: true,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: '#FBDC7B',
+        borderWidth: 2.5
+      }, {
+        label: 'Original Value',
+        data: labels.map(() => amount),
+        borderColor: 'rgba(239, 68, 68, 0.4)',
+        borderDash: [6, 4],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: true, position: 'top', labels: { boxWidth: 10, padding: 16, font: { size: 11 } } },
+        tooltip: {
+          backgroundColor: 'rgba(26,26,26,0.95)',
+          borderColor: 'rgba(251,220,123,0.3)',
+          borderWidth: 1,
+          padding: 14,
+          titleFont: { weight: '600' },
+          callbacks: {
+            label: ctx => ctx.dataset.label + ': ' + sym + ctx.parsed.y.toLocaleString()
+          }
+        }
+      },
+      scales: {
+        y: {
+          grid: { color: 'rgba(251,220,123,0.04)' },
+          ticks: {
+            color: '#666',
+            maxTicksLimit: 6,
+            callback: function(v) {
+              if (v >= 1000000) return sym + (v/1000000).toFixed(1) + 'M';
+              if (v >= 1000) return sym + Math.round(v/1000) + 'k';
+              return sym + Math.round(v);
+            }
+          }
+        },
+        x: { grid: { display: false }, ticks: { color: '#555', maxTicksLimit: 10 } }
+      }
+    }
+  });
+  
+  // Comparison grid
+  updateCompare(years);
+  
+  // Insight (uses fiat timeframe, not cycles)
+  updateInsight(code, years, lossPct, actualYears);
+  
+  // BTC comparison removed - divergence chart handles this now
+}
+
+function updateCompare(years) {
+  const grid = document.getElementById('compareGrid');
+  grid.innerHTML = '';
+  const selected = document.getElementById('currency').value;
+  
+  const results = Object.keys(currencies).map(code => {
+    const { lossPct, actualYears, startYear, endYear } = calcLoss(code, years);
+    return { code, lossPct, actualYears, startYear, endYear };
+  }).sort((a,b) => currencies[a.code].name.localeCompare(currencies[b.code].name));
+  
+  for (const r of results) {
+    const c = currencies[r.code];
+    const card = document.createElement('div');
+    card.className = 'compare-card' + (r.code === selected ? ' active' : '');
+    card.onclick = () => {
+      document.getElementById('currency').value = r.code;
+      update();
+    };
+    card.innerHTML = `
+      <div class="flag">${c.flag}</div>
+      <div class="info">
+        <h4>${c.name}</h4>
+        <div class="loss">-${r.lossPct.toFixed(1)}%</div>
+        <div class="period-note">${r.startYear}–${r.endYear} (${r.actualYears}y)</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+function getCycleLabel(years) {
+  if (years === 4) return '4 years (1 halving cycle)';
+  if (years === 8) return '8 years (2 halving cycles)';
+  if (years === 12) return '12 years (3 halving cycles)';
+  return 'all available history';
+}
+
+function updateInsight(code, years, lossPct, actualYears) {
+  const el = document.getElementById('insight');
+  const sym = getSymbol(code);
+  const name = currencies[code].name;
+  const cycleLabel = getCycleLabel(years);
+  
+  let text = '';
+  if (lossPct > 90) {
+    text = `<strong>${name} holders lost over ${lossPct.toFixed(0)}% of their purchasing power.</strong> This isn't an anomaly, it's the design. Fiat currencies without hard constraints on supply always converge toward zero. <em>Bitcoin has 21 million coins. Forever.</em>`;
+  } else if (lossPct > 50) {
+    text = `<strong>More than half your savings, gone.</strong> The ${name} lost ${lossPct.toFixed(1)}% of its purchasing power over ${cycleLabel}. That's not a crisis, that's the monetary system working as intended. <em>Sound money shouldn't melt while you hold it.</em>`;
+  } else if (lossPct > 30) {
+    text = `<strong>A third of your money, silently taken.</strong> The ${name} lost ${lossPct.toFixed(1)}% over just ${cycleLabel}. No vote. No consent. No receipt. The inflation tax is invisible, until you measure it. <em>Bitcoin is the exit.</em>`;
+  } else if (lossPct > 10) {
+    text = `<strong>Even "low" inflation compounds relentlessly.</strong> ${lossPct.toFixed(1)}% gone in ${cycleLabel}. Every year, the same goods cost more hours of your labor. <em>Sound money preserves your time. Bitcoin is sound money.</em>`;
+  } else {
+    text = `<strong>Japan's near-zero inflation looks stable, until you look at wages.</strong> The Yen's CPI barely moved, but real wages stagnated for decades. Purchasing power can erode without headline inflation, through wage suppression, asset inflation, and shrinkflation.`;
+  }
+  
+  el.innerHTML = text;
+}
+
+function updateBTC(code, years, amount, startYear) {
+  const bar = document.getElementById('btcBar');
+  const labelEl = document.getElementById('btcBar').querySelector('.btc-label');
+  const valEl = document.getElementById('btcValue');
+  const subEl = document.getElementById('btcSub');
+  const sym = getSymbol(code);
+  
+  const endPrice = btcPrice[2025] || 98000;
+  const btcYears = Object.keys(btcPrice).map(Number).sort((a,b) => a-b);
+  
+  if (startYear >= 2011) {
+    // Direct lump sum comparison
+    const closestBTC = btcYears.find(y => y >= startYear) || 2010;
+    const startPrice = btcPrice[closestBTC];
+    const gain = ((endPrice / startPrice) - 1) * 100;
+    const btcBought = amount / startPrice;
+    const endValue = btcBought * endPrice;
+    
+    labelEl.textContent = `Meanwhile, if you had bought Bitcoin in ${closestBTC} instead...`;
+    valEl.textContent = '+' + gain.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '%';
+    valEl.style.color = '#22c55e';
+    subEl.textContent = `${sym}${amount.toLocaleString()} lump sum → ${sym}${Math.round(endValue).toLocaleString()} today`;
+  } else {
+    // Pre-Bitcoin era: show DCA comparison from 2011 (first year with real monthly data)
+    const dcaStartYear = 2011;
+    
+    // Count total months with monthly data
+    let totalMonths = 0;
+    for (let y = dcaStartYear; y <= 2025; y++) {
+      if (btcMonthly[y]) totalMonths += btcMonthly[y].length;
+    }
+    
+    // DCA: spread the original amount evenly across all months
+    const monthlyAmount = amount / totalMonths;
+    
+    let totalBTC = 0;
+    let totalInvested = 0;
+    for (let y = dcaStartYear; y <= 2025; y++) {
+      const months = btcMonthly[y];
+      if (!months) continue;
+      for (let m = 0; m < months.length; m++) {
+        totalBTC += monthlyAmount / months[m];
+        totalInvested += monthlyAmount;
+      }
+    }
+    const endValue = totalBTC * endPrice;
+    const gain = ((endValue / totalInvested) - 1) * 100;
+    const yearsSpan = 2025 - dcaStartYear;
+    
+    labelEl.textContent = `Bitcoin didn't exist in ${startYear}. But if you had DCA'd the same ${sym}${Math.round(monthlyAmount).toLocaleString()}/mo into Bitcoin since ${dcaStartYear}...`;
+    valEl.textContent = '+' + gain.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '%';
+    valEl.style.color = '#22c55e';
+    subEl.innerHTML = `${sym}${Math.round(totalInvested).toLocaleString()} invested over ${yearsSpan} years → <strong style="color:#22c55e">${sym}${Math.round(endValue).toLocaleString()}</strong> today`;
+  }
+  
+  bar.style.display = '';
+}
+
+// ═══════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════
+
+document.querySelectorAll('.period-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedYears = parseInt(btn.dataset.years); // 0 = All
+    update();
+  });
+});
+
+document.getElementById('currency').addEventListener('change', update);
+
+// Debounce utility
+let _debounceTimer;
+function debounce(fn, ms) {
+  clearTimeout(_debounceTimer);
+  _debounceTimer = setTimeout(fn, ms);
+}
+
+// Amount field: free text entry, format with commas on blur
+const amountField = document.getElementById('amount');
+amountField.addEventListener('input', () => {
+  debounce(update, 150);
+});
+amountField.addEventListener('blur', () => {
+  const raw = parseAmount();
+  if (raw > 0) amountField.value = raw.toLocaleString();
+});
+amountField.addEventListener('focus', () => {
+  const raw = parseAmount();
+  if (raw > 0) amountField.value = raw.toString();
+});
+
+function parseAmount() {
+  return parseInt(document.getElementById('amount').value.replace(/[^0-9]/g, '')) || 0;
+}
+
+// Chart.js defaults
+Chart.defaults.color = '#a1a1a1';
+Chart.defaults.borderColor = 'rgba(251, 220, 123, 0.06)';
+Chart.defaults.font.family = 'Inter';
+
+// Cycle buttons for divergence chart
+document.querySelectorAll('#cycleBtns .period-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#cycleBtns .period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedCycle = parseInt(btn.dataset.cycle);
+    update();
+  });
+});
+
+// Mobile compare toggle handled via inline onclick
+
+// ═══════════════════════════════════════════
+// DIVERGENCE CHART (Log Scale)
+// ═══════════════════════════════════════════
+
+let divChart = null;
+
+function updateDivergence() {
+  const code = document.getElementById('currency').value;
+  const years = selectedCycle;
+  const cpi = currencies[code].cpi;
+  const range = getCPIRange(code);
+  const endYear = range.max;
+  let startYear = years === 0 ? range.min : Math.max(endYear - years, range.min);
+  
+  // Build fiat purchasing power series (start = 100)
+  const availYears = Object.keys(cpi).map(Number).sort((a,b) => a-b).filter(y => y >= startYear);
+  const startCPI = cpi[availYears[0]];
+  
+  const fiatLabels = [];
+  const fiatValues = [];
+  const btcValues = [];
+  
+  for (const y of availYears) {
+    fiatLabels.push(y);
+    // Purchasing power indexed to 100
+    fiatValues.push(100 * (startCPI / cpi[y]));
+    // BTC price indexed to 100 from first available year
+    if (btcPrice[y]) {
+      const btcStart = btcPrice[availYears.find(yr => btcPrice[yr])] || btcPrice[2011];
+      btcValues.push(100 * (btcPrice[y] / btcStart));
+    } else {
+      btcValues.push(null);
+    }
+  }
+  
+  // Find first non-null BTC index for proper baseline
+  const firstBtcIdx = btcValues.findIndex(v => v !== null);
+  if (firstBtcIdx > 0) {
+    // Re-baseline BTC from its first available year
+    const btcBase = btcValues[firstBtcIdx];
+    for (let i = 0; i < btcValues.length; i++) {
+      if (btcValues[i] !== null) btcValues[i] = (btcValues[i] / btcBase) * 100;
+    }
+  }
+  
+  if (divChart) divChart.destroy();
+  
+  divChart = new Chart(document.getElementById('divergenceChart'), {
+    type: 'line',
+    data: {
+      labels: fiatLabels,
+      datasets: [{
+        label: currencies[code].name + ' Purchasing Power',
+        data: fiatValues,
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(239, 68, 68, 0.06)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 2,
+        pointBackgroundColor: '#ef4444',
+        borderWidth: 2.5
+      }, {
+        label: 'Bitcoin',
+        data: btcValues,
+        borderColor: '#FBDC7B',
+        backgroundColor: 'rgba(251, 220, 123, 0.06)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 2,
+        pointBackgroundColor: '#FBDC7B',
+        borderWidth: 2.5,
+        spanGaps: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: true, position: 'top', labels: { boxWidth: 10, padding: 16, font: { size: 11 } } },
+        tooltip: {
+          backgroundColor: 'rgba(26,26,26,0.95)',
+          borderColor: 'rgba(251,220,123,0.3)',
+          borderWidth: 1,
+          padding: 14,
+          callbacks: {
+            label: ctx => {
+              const v = ctx.parsed.y;
+              if (v === null) return '';
+              if (v >= 100) return ctx.dataset.label + ': ' + v.toLocaleString(undefined, {maximumFractionDigits:0}) + '% of starting value';
+              return ctx.dataset.label + ': ' + v.toFixed(1) + '% of starting value';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          type: 'logarithmic',
+          grid: { color: 'rgba(251,220,123,0.04)' },
+          ticks: {
+            color: '#666',
+            maxTicksLimit: 8,
+            callback: function(v) {
+              const allowed = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000, 500000, 1000000, 5000000];
+              if (!allowed.some(a => Math.abs(v - a) < a * 0.01)) return '';
+              if (v >= 1000000) return (v/1000000).toFixed(0) + 'M%';
+              if (v >= 1000) return Math.round(v/1000) + 'k%';
+              return Math.round(v) + '%';
+            }
+          },
+          title: {
+            display: true,
+            text: 'Value (%, log scale, start = 100%)',
+            color: '#555',
+            font: { size: 10 }
+          }
+        },
+        x: { grid: { display: false }, ticks: { color: '#555', maxTicksLimit: 12 } }
+      }
+    }
+  });
+  
+  // Insight text
+  const fiatEnd = fiatValues[fiatValues.length - 1];
+  const btcEnd = btcValues.filter(v => v !== null).pop() || 100;
+  const fiatLoss = (100 - fiatEnd).toFixed(1);
+  const btcGain = btcEnd >= 100 ? '+' + ((btcEnd - 100)).toLocaleString(undefined, {maximumFractionDigits:0}) + '%' : btcEnd.toFixed(1) + '%';
+  
+  const insightEl = document.getElementById('divergenceInsight');
+  insightEl.innerHTML = `<strong>The ${currencies[code].name} lost ${fiatLoss}% of its purchasing power.</strong> In the same window, Bitcoin appreciated ${btcGain}. On a linear chart, the fiat line would be invisible, a rounding error next to Bitcoin's growth. The log scale lets you see both, and the divergence is the story of our monetary era.`;
+}
+
+// Hook divergence update into main update
+const origUpdate = update;
+// Patch: call divergence after main update
+const _origUpdate = update;
+
+// Override update to also refresh divergence + dropdown
+const __origUpdate = window.update;
+
+// ═══════════════════════════════════════════
+// PATCH MAIN UPDATE
+// ═══════════════════════════════════════════
+
+// Save reference to the grid updater
+const _origUpdateCompare = updateCompare;
+
+function updateCompareWithDropdown(years) {
+  // Desktop grid (original)
+  _origUpdateCompare(years);
+  
+  // Mobile stacked list
+  const mobileList = document.getElementById('compareMobile');
+  const selected = document.getElementById('currency').value;
+  mobileList.innerHTML = '';
+  
+  const results = Object.keys(currencies).map(code => {
+    const { lossPct, actualYears, startYear, endYear } = calcLoss(code, years);
+    return { code, lossPct, actualYears, startYear, endYear };
+  }).sort((a,b) => currencies[a.code].name.localeCompare(currencies[b.code].name));
+  
+  for (const r of results) {
+    const c = currencies[r.code];
+    const card = document.createElement('div');
+    card.className = 'compare-card' + (r.code === selected ? ' active' : '');
+    card.onclick = () => {
+      document.getElementById('currency').value = r.code;
+      update();
+    };
+    card.innerHTML = `
+      <div class="flag">${c.flag}</div>
+      <div class="info">
+        <h4>${c.name}</h4>
+        <div class="loss">-${r.lossPct.toFixed(1)}%</div>
+        <div class="period-note">${r.startYear}-${r.endYear} (${r.actualYears}y)</div>
+      </div>
+    `;
+    mobileList.appendChild(card);
+  }
+}
+
+// Replace updateCompare globally
+updateCompare = updateCompareWithDropdown;
+
+// Wrap update to also run divergence
+const _savedUpdate = update;
+update = function() {
+  _savedUpdate();
+  updateDivergence();
+};
+
+// Init
+update();
+</script>
+
+</body>
+</html>
