@@ -46,29 +46,6 @@
     padding: 3rem 1rem 2rem;
   }
   
-  /* Share button */
-  .share-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0.75rem 0 0 auto;
-    padding: 0.5rem 1rem;
-    background: rgba(251, 220, 123, 0.08);
-    border: 1px solid rgba(251, 220, 123, 0.2);
-    border-radius: 8px;
-    color: var(--bb-gold);
-    font-family: 'Inter', sans-serif;
-    font-size: 0.8rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .share-btn:hover {
-    background: rgba(251, 220, 123, 0.15);
-    border-color: rgba(251, 220, 123, 0.4);
-  }
-  .share-btn:active { transform: scale(0.97); }
-
   .hero .eyebrow {
     font-size: 0.75rem;
     font-weight: 600;
@@ -579,10 +556,6 @@
     <div class="chart-wrap">
       <canvas id="mainChart"></canvas>
     </div>
-    <button class="share-btn" onclick="shareChart('mainChart', 'purchasing-power')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Save Chart
-    </button>
 
     <!-- Compare All Currencies -->
     <div class="compare-section">
@@ -623,10 +596,6 @@
     <div class="chart-wrap" style="height:420px;">
       <canvas id="divergenceChart"></canvas>
     </div>
-    <button class="share-btn" onclick="shareChart('divergenceChart', 'bitcoin-divergence')">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Save Chart
-    </button>
     <div class="scale-note">Logarithmic scale: each gridline represents a 10x change. This is how you compare an asset that lost 83% with one that gained 583,000%.</div>
     
     <div class="insight" id="divergenceInsight" style="margin-top:1.5rem;"></div>
@@ -1298,51 +1267,6 @@ update = function() {
   _savedUpdate();
   updateDivergence();
 };
-
-// ═══════════════════════════════════════════
-// SHARE / DOWNLOAD CHART
-// ═══════════════════════════════════════════
-
-function shareChart(canvasId, filename) {
-  const sourceCanvas = document.getElementById(canvasId);
-  const chartInstance = canvasId === 'mainChart' ? currentChart : divChart;
-  
-  // Create a new canvas with padding for the watermark
-  const pad = 24;
-  const w = sourceCanvas.width;
-  const h = sourceCanvas.height;
-  const outW = w + pad * 2;
-  const outH = h + pad * 2 + 20; // extra space at bottom for watermark
-  
-  const out = document.createElement('canvas');
-  out.width = outW;
-  out.height = outH;
-  const ctx = out.getContext('2d');
-  
-  // Dark background
-  ctx.fillStyle = '#0a0a0a';
-  ctx.fillRect(0, 0, outW, outH);
-  
-  // Draw the chart
-  ctx.drawImage(sourceCanvas, pad, pad);
-  
-  // Watermark: small "bitcoinbutlers.com" bottom-right
-  ctx.save();
-  ctx.font = '500 11px Inter, -apple-system, sans-serif';
-  ctx.fillStyle = 'rgba(251, 220, 123, 0.35)';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'bottom';
-  ctx.fillText('bitcoinbutlers.com', outW - pad, outH - 8);
-  ctx.restore();
-  
-  // Download
-  const link = document.createElement('a');
-  const code = document.getElementById('currency').value;
-  const name = currencies[code].name.toLowerCase().replace(/\s+/g, '-');
-  link.download = `${filename}-${name}.png`;
-  link.href = out.toDataURL('image/png');
-  link.click();
-}
 
 // Init
 update();
